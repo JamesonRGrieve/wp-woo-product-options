@@ -40,7 +40,7 @@ final class Cart
             $product = is_array($line) ? ($line['data'] ?? null) : null;
             $selections = is_array($line) ? self::selections($line) : [];
             $options = $product instanceof WC_Product && $selections !== [] ? ProductOptions::of($product) : null;
-            if ($options === null || !$product instanceof WC_Product) {
+            if ($options === null) {
                 continue;
             }
             if (!isset(self::$base[$product])) {

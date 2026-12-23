@@ -38,7 +38,7 @@ final class Storefront
     {
         global $product;
         $options = $product instanceof WC_Product ? ProductOptions::of($product) : null;
-        if ($options === null || !$product instanceof WC_Product) {
+        if ($options === null) {
             return;
         }
         $base = is_numeric($product->get_price()) ? (float) $product->get_price() : 0.0;
@@ -121,14 +121,13 @@ final class Storefront
     {
         $product = is_int($productId) || is_string($productId) ? wc_get_product((int) $productId) : null;
         $options = $product instanceof WC_Product ? ProductOptions::of($product) : null;
-        if ($valid !== true || $options === null || !$product instanceof WC_Product) {
+        if ($valid !== true || $options === null) {
             return $valid;
         }
         // WooCommerce's add-to-cart handler reads the same request; nonces aren't used on the product form.
         // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $posted = $_POST[MetaKeys::FIELD] ?? [];
         $submitted = is_array($posted) ? wp_unslash($posted) : [];
-        $submitted = is_array($submitted) ? $submitted : [];
         foreach ($options->options as $option) {
             if ($option->type === OptionType::File) {
                 $url = self::upload($option);
@@ -192,11 +191,21 @@ final class Storefront
         if (!is_array($files) || !is_array($files['name'] ?? null) || ($files['name'][$option->key] ?? '') === '') {
             return null;
         }
-        $file = [];
-        foreach (['name', 'type', 'tmp_name', 'error', 'size'] as $part) {
-            $values = $files[$part] ?? null;
-            $file[$part] = is_array($values) ? ($values[$option->key] ?? '') : '';
-        }
+        $part = static function (string $name) use ($files, $option): mixed {
+            $values = $files[$name] ?? null;
+
+            return is_array($values) ? $values[$option->key] ?? null : null;
+        };
+        $name = $part('name');
+        $type = $part('type');
+        $tmp = $part('tmp_name');
+        $file = [
+            'name' => is_string($name) ? $name : '',
+            'type' => is_string($type) ? $type : '',
+            'tmp_name' => is_string($tmp) ? $tmp : '',
+            'error' => is_numeric($part('error')) ? (int) $part('error') : UPLOAD_ERR_NO_FILE,
+            'size' => is_numeric($part('size')) ? (int) $part('size') : 0,
+        ];
         if (!function_exists('wp_handle_upload')) {
             require_once ABSPATH . 'wp-admin/includes/file.php';
         }

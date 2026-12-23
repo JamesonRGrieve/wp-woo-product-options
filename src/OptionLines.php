@@ -85,7 +85,7 @@ final class OptionLines
             throw new InvalidArgumentException('expected "key | Label | type | required | price | choices".');
         }
         [$typeName, $maxLength] = array_pad(explode(':', $parts[2], 2), 2, null);
-        $type = OptionType::tryFrom($typeName) ?? throw new InvalidArgumentException("unknown type \"{$typeName}\".");
+        $type = OptionType::tryFrom((string) $typeName) ?? throw new InvalidArgumentException("unknown type \"{$typeName}\".");
         if ($maxLength !== null && preg_match('/^\d+$/', $maxLength) !== 1) {
             throw new InvalidArgumentException("a maximum length is a whole number, got \"{$maxLength}\".");
         }
