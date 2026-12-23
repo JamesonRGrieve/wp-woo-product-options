@@ -20,10 +20,58 @@ a concern natively, a companion plugin like this one holds it, one plugin per co
 - Usable on its own as a WooCommerce plugin, with an admin UI to view and edit its records.
 - Requires WooCommerce; it does nothing until they are active.
 
+## What it does
+
+Options are set on a product (on its General tab, one per line, or through the PHP API); its variations show
+them too. On the product page each option is a field before the add-to-cart button:
+
+| Type | Field | Priced |
+|---|---|---|
+| `text`, `textarea` | text, with an optional maximum length | flat, % of the product's price, or per character (spaces not counted) |
+| `choice` | a drop-down of its choices | each choice: flat or % |
+| `checkboxes` | a checkbox per choice | each choice ticked: flat or % |
+| `date` | a date | flat or % |
+| `file` | an upload (WordPress's allowed types and size limit) | flat or % |
+
+A required option must be filled in. What the buyer gives is checked before the product goes into the cart (each
+problem is a notice), the line's price includes what the options add, and the selections show under the cart
+line and stay on the order line as visible rows (so emails and invoices print them) plus `_wpo_selections` JSON.
+Different selections of one product are different cart lines.
+
+## PHP API
+
+```php
+use WooProductOptions\Choice;
+use WooProductOptions\Option;
+use WooProductOptions\OptionType;
+use WooProductOptions\Options;
+use WooProductOptions\PriceType;
+use WooProductOptions\Wp\ProductOptions;
+
+// Saves only when the options differ from what the product has (returns whether it saved).
+ProductOptions::set($productId, new Options([
+    new Option('engraving', 'Engraving', OptionType::Text, price: 0.5, priceType: PriceType::PerCharacter, maxLength: 20),
+    new Option('wrap', 'Gift wrap', OptionType::Choice, required: true, choices: [
+        new Choice('None'),
+        new Choice('Box', 8.0),
+        new Choice('Premium', 10.0, PriceType::Percent),
+    ]),
+]));
+ProductOptions::set($productId, null);       // no options
+
+ProductOptions::apply($product, $options);   // on the object, without saving (returns whether anything changed)
+ProductOptions::get($product);               // its Options, or null
+```
+
+An option's key (lowercase letters, digits, `-`, `_`) stays stable so carts and orders keep meaning the same
+option when its label changes. The options are product meta (`_wpo_options`, JSON).
+
+Uses the classic add-to-cart form; a block-based product page's add-to-cart button doesn't show the fields.
+
 ## Status
 
-Scaffold: the plugin boots, checks its required plugins and runs the full quality gate. The features above
-are tracked on its Deck card (http://192.168.1.12/index.php/apps/deck/board/3/card/393).
+Options, product-page fields, validation, cart pricing and order-line meta are built, with unit tests. Tracked
+on the importer's Deck card (http://192.168.1.12/index.php/apps/deck/board/12/card/460).
 
 ## Development
 
