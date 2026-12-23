@@ -76,7 +76,7 @@ final class OptionsTest extends TestCase
 
         // 8 characters × 0.50 + 10% of 20 + 2 + 3 + 5
         self::assertSame(16.0, $mug->price($selections, 20.0));
-        self::assertSame(0.0, $mug->price([new Selection('gone', 'Gone', 'x')], 20.0), "an option the product no longer has adds nothing");
+        self::assertSame(0.0, $mug->price([new Selection('gone', 'Gone', 'x')], 20.0), 'an option the product no longer has adds nothing');
     }
 
     public function testRoundTripsThroughJson(): void
