@@ -70,8 +70,7 @@ Uses the classic add-to-cart form; a block-based product page's add-to-cart butt
 
 ## Status
 
-Options, product-page fields, validation, cart pricing and order-line meta are built, with unit tests. Tracked
-on the importer's Deck card (http://192.168.1.12/index.php/apps/deck/board/12/card/460).
+Options, product-page fields, validation, cart pricing and order-line meta are built, with unit tests. It has not yet been run end to end on a real WooCommerce store.
 
 ## Development
 
