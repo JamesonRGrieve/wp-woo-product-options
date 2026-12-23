@@ -33,6 +33,9 @@ final class AdminFields
         if (!$product_object instanceof WC_Product) {
             return;
         }
+        // WooCommerce prints a field's help beside a half-width textarea, where a long one runs into the box edge:
+        // put it on its own line under the field.
+        echo '<style>.wpo-settings .form-field .description{display:block;clear:both;padding:.4em 0 0;margin:0}</style>';
         echo '<div class="options_group wpo-settings">';
         woocommerce_wp_textarea_input([
             'id' => self::FIELD,
