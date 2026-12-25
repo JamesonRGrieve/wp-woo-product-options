@@ -34,6 +34,14 @@ abstract class ShopTestCase extends TestCase
         return $product->save();
     }
 
+    protected static function read(int $id): \WC_Product
+    {
+        $product = wc_get_product($id);
+        self::assertInstanceOf(\WC_Product::class, $product);
+
+        return $product;
+    }
+
     /**
      * What the product page's form does.
      *

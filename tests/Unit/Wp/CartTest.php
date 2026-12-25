@@ -62,6 +62,12 @@ final class CartTest extends ShopTestCase
     {
         self::add($this->mug, 1, self::WANTED);
         ProductOptions::set($this->mug, new Options([new Option('wrap', 'Gift wrap', OptionType::Choice, true, [new Choice('None')])]));
+        // The next page reads the product anew.
+        $lines = self::cart()->get_cart_contents();
+        $key = array_key_first($lines);
+        self::assertIsArray($lines[$key]);
+        $lines[$key]['data'] = self::read($this->mug);
+        self::cart()->set_cart_contents($lines);
 
         self::assertIsString(self::order());
     }
