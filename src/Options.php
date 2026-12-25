@@ -104,6 +104,23 @@ final readonly class Options
     }
 
     /**
+     * Why selections made earlier (in a cart, or on an order) can't be accepted as the options are now; see select().
+     *
+     * @param list<Selection> $selections
+     * @return list<array{0: string, 1: Option, 2: string}>
+     */
+    public function problems(array $selections): array
+    {
+        $submitted = [];
+        foreach ($selections as $selection) {
+            $many = $this->option($selection->key)?->type === OptionType::Checkboxes;
+            $submitted[$selection->key] = $many ? $selection->choices : ($selection->choices[0] ?? $selection->value);
+        }
+
+        return $this->select($submitted)[1];
+    }
+
+    /**
      * What the selections add to one unit priced $base, to the cent. A selection of an option the product no
      * longer has, or of a choice it no longer offers, adds nothing.
      *

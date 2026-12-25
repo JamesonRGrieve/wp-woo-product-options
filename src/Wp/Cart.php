@@ -26,6 +26,8 @@ final class Cart
     public static function register(): void
     {
         add_action('woocommerce_before_calculate_totals', self::prices(...), 30);
+        add_action('woocommerce_check_cart_items', self::check(...), 10, 0);
+        add_filter('woocommerce_order_again_cart_item_data', self::again(...), 10, 2);
         add_filter('woocommerce_get_item_data', self::show(...), 10, 2);
         add_action('woocommerce_checkout_create_order_line_item', self::orderLine(...), 10, 3);
     }
@@ -50,6 +52,38 @@ final class Cart
             $base = self::$base[$product];
             $product->set_price((string) ($base + $options->price($selections, $base)));
         }
+    }
+
+    /** In the cart and at both checkouts: the options can have changed since the product was added. */
+    public static function check(): void
+    {
+        /** @var WC_Cart|null $cart */
+        $cart = WC()->cart;
+        foreach ($cart?->get_cart() ?? [] as $line) {
+            $product = is_array($line) ? ($line['data'] ?? null) : null;
+            $options = $product instanceof WC_Product ? ProductOptions::of($product) : null;
+            if (is_array($line) && $options !== null && isset($line[MetaKeys::CART_SELECTIONS])) {
+                Storefront::accepts($options, self::selections($line));
+            }
+        }
+    }
+
+    /**
+     * An order placed again keeps what was chosen, at today's prices.
+     *
+     * @return array<array-key, mixed>|mixed
+     */
+    public static function again(mixed $data, mixed $item): mixed
+    {
+        if (is_array($data) && $item instanceof WC_Order_Item_Product) {
+            $stored = $item->get_meta(MetaKeys::ORDER_SELECTIONS);
+            $chosen = is_string($stored) && $stored !== '' ? json_decode($stored, true) : null;
+            if (is_array($chosen)) {
+                $data[MetaKeys::CART_SELECTIONS] = $chosen;
+            }
+        }
+
+        return $data;
     }
 
     /**

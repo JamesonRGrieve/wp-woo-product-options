@@ -30,7 +30,7 @@ final class Storefront
     public static function register(): void
     {
         add_action('woocommerce_before_add_to_cart_button', self::fields(...));
-        add_filter('woocommerce_add_to_cart_validation', self::validate(...), 20, 2);
+        add_filter('woocommerce_add_to_cart_validation', self::validate(...), 20, 6);
         add_filter('woocommerce_add_cart_item_data', self::itemData(...), 10, 2);
     }
 
@@ -117,12 +117,16 @@ final class Storefront
     }
 
     /** Refuses the add to cart, with a notice per problem, when the options given can't be accepted. */
-    public static function validate(mixed $valid, mixed $productId): mixed
+    public static function validate(mixed $valid, mixed $productId, mixed $quantity = 1, mixed $variationId = 0, mixed $variation = [], mixed $data = []): mixed
     {
         $product = is_int($productId) || is_string($productId) ? wc_get_product((int) $productId) : null;
         $options = $product instanceof WC_Product ? ProductOptions::of($product) : null;
         if ($valid !== true || $options === null) {
             return $valid;
+        }
+        if (is_array($data) && isset($data[MetaKeys::CART_SELECTIONS])) {
+            // An order placed again brings its selections along.
+            return self::accepts($options, Cart::selections($data));
         }
         // WooCommerce's add-to-cart handler reads the same request; nonces aren't used on the product form.
         $posted = $_POST[MetaKeys::FIELD] ?? [];
@@ -137,15 +141,32 @@ final class Storefront
             }
         }
         [$selections, $problems] = $options->select($submitted);
-        foreach ($problems as [$reason, $option, $text]) {
-            wc_add_notice(self::problem($reason, $option, $text), 'error');
-        }
-        if ($problems !== []) {
+        if (!self::report($problems)) {
             return false;
         }
         self::$checked[$product->get_id()] = $selections;
 
         return true;
+    }
+
+    /**
+     * Whether the product still takes these selections, with a notice per problem.
+     *
+     * @param list<Selection> $selections
+     */
+    public static function accepts(Options $options, array $selections): bool
+    {
+        return self::report($options->problems($selections));
+    }
+
+    /** @param list<array{0: string, 1: Option, 2: string}> $problems */
+    private static function report(array $problems): bool
+    {
+        foreach ($problems as [$reason, $option, $text]) {
+            wc_add_notice(esc_html(self::problem($reason, $option, $text)), 'error');
+        }
+
+        return $problems === [];
     }
 
     /**
@@ -166,7 +187,7 @@ final class Storefront
     }
 
     /** The buyer's message for a problem Options::select() found. */
-    public static function problem(string $reason, Option $option, string $text): string
+    private static function problem(string $reason, Option $option, string $text): string
     {
         return match ($reason) {
             /* translators: 1: option name, 2: the choices given */

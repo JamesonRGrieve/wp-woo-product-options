@@ -70,7 +70,8 @@ Uses the classic add-to-cart form; a block-based product page's add-to-cart butt
 
 ## Status
 
-Options, product-page fields, validation, cart pricing and order-line meta are built, with unit tests. It has not yet been run end to end on a real WooCommerce store.
+Options, product-page fields, validation, cart pricing and order-line meta are built, with unit tests; `tools/site-test.sh`
+checks them on a real WordPress and WooCommerce.
 
 ## Development
 

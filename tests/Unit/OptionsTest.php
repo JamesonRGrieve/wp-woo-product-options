@@ -57,6 +57,25 @@ final class OptionsTest extends TestCase
         ], $selections, 'one-line text is collapsed; empty options make no selection');
     }
 
+    public function testChecksEarlierSelectionsAgainstTheOptionsNow(): void
+    {
+        $chosen = [
+            new Selection('engraving', 'Engraving', 'Dad'),
+            new Selection('wrap', 'Gift wrap', '', ['Box']),
+            new Selection('extras', 'Extras', '', ['Spoon', 'Lid']),
+            new Selection('gone', 'No longer offered', 'x'),
+        ];
+        self::assertSame([], self::mug()->problems($chosen));
+        self::assertSame(['required:wrap'], self::reasons(self::mug()->problems([$chosen[0]])));
+
+        $now = new Options([
+            new Option('engraving', 'Engraving', OptionType::Text, maxLength: 2),
+            new Option('wrap', 'Gift wrap', OptionType::Choice, true, [new Choice('None')]),
+            new Option('extras', 'Extras', OptionType::Checkboxes, false, [new Choice('Spoon')]),
+        ]);
+        self::assertSame(['too_long:engraving', 'unknown_choice:wrap', 'unknown_choice:extras'], self::reasons($now->problems($chosen)));
+    }
+
     public function testNamesEveryProblem(): void
     {
         [, $problems] = self::mug()->select([
