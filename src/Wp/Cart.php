@@ -37,12 +37,12 @@ final class Cart
         if (!$cart instanceof WC_Cart) {
             return;
         }
-        self::$base ??= new WeakMap();
+        self::$base ??= self::none();
         foreach ($cart->get_cart() as $line) {
-            $product = is_array($line) ? ($line['data'] ?? null) : null;
+            $product = self::product($line);
             $selections = is_array($line) ? self::selections($line) : [];
-            $options = $product instanceof WC_Product && $selections !== [] ? ProductOptions::of($product) : null;
-            if ($options === null) {
+            $options = $product !== null && $selections !== [] ? ProductOptions::of($product) : null;
+            if ($product === null || $options === null) {
                 continue;
             }
             if (!isset(self::$base[$product])) {
@@ -60,8 +60,8 @@ final class Cart
         /** @var WC_Cart|null $cart */
         $cart = WC()->cart;
         foreach ($cart?->get_cart() ?? [] as $line) {
-            $product = is_array($line) ? ($line['data'] ?? null) : null;
-            $options = $product instanceof WC_Product ? ProductOptions::of($product) : null;
+            $product = self::product($line);
+            $options = $product === null ? null : ProductOptions::of($product);
             if (is_array($line) && $options !== null && isset($line[MetaKeys::CART_SELECTIONS])) {
                 Storefront::accepts($options, self::selections($line));
             }
@@ -134,6 +134,22 @@ final class Cart
         }
 
         return $selections;
+    }
+
+    /** @return WeakMap<WC_Product, float> */
+    private static function none(): WeakMap
+    {
+        /** @var WeakMap<WC_Product, float> $none */
+        $none = new WeakMap();
+
+        return $none;
+    }
+
+    private static function product(mixed $line): ?WC_Product
+    {
+        $product = is_array($line) ? ($line['data'] ?? null) : null;
+
+        return $product instanceof WC_Product ? $product : null;
     }
 
     /** A file selection shows as its file name, linked; others as their text. */
