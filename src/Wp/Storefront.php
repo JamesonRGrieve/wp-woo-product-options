@@ -125,7 +125,6 @@ final class Storefront
             return $valid;
         }
         // WooCommerce's add-to-cart handler reads the same request; nonces aren't used on the product form.
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $posted = $_POST[MetaKeys::FIELD] ?? [];
         $submitted = is_array($posted) ? wp_unslash($posted) : [];
         foreach ($options->options as $option) {
@@ -186,7 +185,6 @@ final class Storefront
      */
     private static function upload(Option $option): string|false|null
     {
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing
         $files = $_FILES[MetaKeys::FIELD] ?? null;
         if (!is_array($files) || !is_array($files['name'] ?? null) || ($files['name'][$option->key] ?? '') === '') {
             return null;

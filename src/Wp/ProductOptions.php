@@ -66,7 +66,11 @@ final class ProductOptions
         return true;
     }
 
-    /** Sets (or with null, removes) a product's options and saves it when they changed; returns whether it saved. */
+    /**
+     * Sets (or with null, removes) a product's options and saves it when they changed; returns whether it saved.
+     *
+     * @api
+     */
     public static function set(int $productId, ?Options $options): bool
     {
         $product = wc_get_product($productId);

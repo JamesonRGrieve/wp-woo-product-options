@@ -54,7 +54,7 @@ final class AdminFields
         if (!$product instanceof WC_Product) {
             return;
         }
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verified the editor's nonce.
+        // WooCommerce verified the editor's nonce.
         $text = is_string($_POST[self::FIELD] ?? null) ? wp_unslash($_POST[self::FIELD]) : '';
         try {
             ProductOptions::apply($product, OptionLines::parse($text));
