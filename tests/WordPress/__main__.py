@@ -39,8 +39,7 @@ MUG = ("Mug", 1, 3250)
 
 def add(shop: Shop, who: Visitor, fields: dict[str, str]) -> str:
     """Send the product page's form."""
-    mug = str(shop.id["mug"])
-    return who.post(f"/?p={mug}", {"add-to-cart": mug, "quantity": "1"} | fields)
+    return who.buy(shop.id["mug"], fields)
 
 
 def choose(shop: Shop) -> None:
