@@ -81,33 +81,33 @@ final readonly class Option
 
     public static function fromArray(mixed $value): ?self
     {
-        if (!is_array($value) || !is_string($value['key'] ?? null) || !is_string($value['label'] ?? null)) {
+        $data = Read::array($value);
+        $key = Read::string($data['key'] ?? null);
+        $label = Read::string($data['label'] ?? null);
+        if ($key === null || $label === null) {
             return null;
         }
-        $type = OptionType::tryFrom(is_string($value['type'] ?? null) ? $value['type'] : '');
+        $type = OptionType::tryFrom(Read::string($data['type'] ?? null) ?? '');
         $choices = [];
-        foreach (is_array($value['choices'] ?? null) ? $value['choices'] : [] as $raw) {
-            $choice = Choice::fromArray($raw);
+        foreach (array_map(Choice::fromArray(...), Read::array($data['choices'] ?? null)) as $choice) {
             if ($choice === null) {
                 return null;
             }
             $choices[] = $choice;
         }
-        $price = $value['price'] ?? 0.0;
-        $maxLength = $value['max_length'] ?? null;
         if ($type === null) {
             return null;
         }
         try {
             return new self(
-                $value['key'],
-                $value['label'],
+                $key,
+                $label,
                 $type,
-                ($value['required'] ?? false) === true,
+                ($data['required'] ?? false) === true,
                 $choices,
-                is_int($price) || is_float($price) ? (float) $price : 0.0,
-                PriceType::tryFrom(is_string($value['price_type'] ?? null) ? $value['price_type'] : '') ?? PriceType::Flat,
-                is_int($maxLength) ? $maxLength : null,
+                Read::float($data['price'] ?? null) ?? 0.0,
+                PriceType::tryFrom(Read::string($data['price_type'] ?? null) ?? '') ?? PriceType::Flat,
+                Read::whole($data['max_length'] ?? null),
             );
         } catch (InvalidArgumentException) {
             return null;

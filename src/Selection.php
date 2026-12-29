@@ -34,11 +34,13 @@ final readonly class Selection
 
     public static function fromArray(mixed $value): ?self
     {
-        if (!is_array($value) || !is_string($value['key'] ?? null) || !is_string($value['label'] ?? null)) {
+        $data = Read::array($value);
+        $key = Read::string($data['key'] ?? null);
+        $label = Read::string($data['label'] ?? null);
+        if ($key === null || $label === null) {
             return null;
         }
-        $choices = is_array($value['choices'] ?? null) ? array_values(array_filter($value['choices'], is_string(...))) : [];
 
-        return new self($value['key'], $value['label'], is_string($value['value'] ?? null) ? $value['value'] : '', $choices);
+        return new self($key, $label, Read::string($data['value'] ?? null) ?? '', array_values(Read::strings($data['choices'] ?? null)));
     }
 }

@@ -11,6 +11,7 @@ use WC_Order_Item_Product;
 use WC_Product;
 use WeakMap;
 use WooProductOptions\MetaKeys;
+use WooProductOptions\Read;
 use WooProductOptions\Selection;
 
 /**
@@ -37,19 +38,19 @@ final class Cart
         if (!$cart instanceof WC_Cart) {
             return;
         }
-        self::$base ??= self::none();
-        foreach ($cart->get_cart() as $line) {
+        $before = self::$base ?? self::none();
+        self::$base = $before;
+        foreach (Read::rows($cart->get_cart()) as $line) {
             $product = self::product($line);
-            $selections = is_array($line) ? self::selections($line) : [];
+            $selections = self::selections($line);
             $options = $product !== null && $selections !== [] ? ProductOptions::of($product) : null;
             if ($product === null || $options === null) {
                 continue;
             }
-            if (!isset(self::$base[$product])) {
-                $price = $product->get_price('edit');
-                self::$base[$product] = is_numeric($price) ? (float) $price : 0.0;
-            }
-            $base = self::$base[$product];
+            $known = $before[$product] ?? null;
+            $price = $product->get_price('edit');
+            $base = $known === null ? (is_numeric($price) ? (float) $price : 0.0) : $known;
+            $before[$product] = $base;
             $product->set_price((string) ($base + $options->price($selections, $base)));
         }
     }
@@ -59,10 +60,10 @@ final class Cart
     {
         /** @var WC_Cart|null $cart */
         $cart = WC()->cart;
-        foreach ($cart?->get_cart() ?? [] as $line) {
+        foreach (Read::rows($cart?->get_cart()) as $line) {
             $product = self::product($line);
             $options = $product === null ? null : ProductOptions::of($product);
-            if (is_array($line) && $options !== null && isset($line[MetaKeys::CART_SELECTIONS])) {
+            if ($options !== null && isset($line[MetaKeys::CART_SELECTIONS])) {
                 Storefront::accepts($options, self::selections($line));
             }
         }
@@ -76,11 +77,11 @@ final class Cart
     public static function again(mixed $data, mixed $item): mixed
     {
         if (is_array($data) && $item instanceof WC_Order_Item_Product) {
-            $stored = $item->get_meta(MetaKeys::ORDER_SELECTIONS);
-            $chosen = is_string($stored) && $stored !== '' ? json_decode($stored, true) : null;
-            if (is_array($chosen)) {
-                $data[MetaKeys::CART_SELECTIONS] = $chosen;
+            $chosen = json_decode(Read::string($item->get_meta(MetaKeys::ORDER_SELECTIONS)) ?? '', true);
+            if (!is_array($chosen)) {
+                return $data;
             }
+            $data[MetaKeys::CART_SELECTIONS] = $chosen;
         }
 
         return $data;
@@ -124,10 +125,8 @@ final class Cart
      */
     public static function selections(array $line): array
     {
-        $raw = $line[MetaKeys::CART_SELECTIONS] ?? [];
         $selections = [];
-        foreach (is_array($raw) ? $raw : [] as $value) {
-            $selection = Selection::fromArray($value);
+        foreach (array_map(Selection::fromArray(...), Read::array($line[MetaKeys::CART_SELECTIONS] ?? null)) as $selection) {
             if ($selection !== null) {
                 $selections[] = $selection;
             }
@@ -147,9 +146,9 @@ final class Cart
 
     private static function product(mixed $line): ?WC_Product
     {
-        $product = is_array($line) ? ($line['data'] ?? null) : null;
+        $product = static fn(mixed $value): ?WC_Product => $value instanceof WC_Product ? $value : null;
 
-        return $product instanceof WC_Product ? $product : null;
+        return $product(Read::array($line)['data'] ?? null);
     }
 
     /** A file selection shows as its file name, linked; others as their text. */

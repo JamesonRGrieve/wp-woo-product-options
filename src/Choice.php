@@ -32,13 +32,14 @@ final readonly class Choice
 
     public static function fromArray(mixed $value): ?self
     {
-        if (!is_array($value) || !is_string($value['label'] ?? null)) {
+        $data = Read::array($value);
+        $label = Read::string($data['label'] ?? null);
+        if ($label === null) {
             return null;
         }
-        $price = $value['price'] ?? 0.0;
-        $type = PriceType::tryFrom(is_string($value['price_type'] ?? null) ? $value['price_type'] : '') ?? PriceType::Flat;
+        $type = PriceType::tryFrom(Read::string($data['price_type'] ?? null) ?? '') ?? PriceType::Flat;
         try {
-            return new self($value['label'], is_int($price) || is_float($price) ? (float) $price : 0.0, $type);
+            return new self($label, Read::float($data['price'] ?? null) ?? 0.0, $type);
         } catch (InvalidArgumentException) {
             return null;
         }

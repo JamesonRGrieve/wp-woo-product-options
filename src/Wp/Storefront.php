@@ -12,6 +12,7 @@ use WooProductOptions\Option;
 use WooProductOptions\Options;
 use WooProductOptions\OptionType;
 use WooProductOptions\PriceType;
+use WooProductOptions\Read;
 use WooProductOptions\Selection;
 
 /**
@@ -37,7 +38,10 @@ final class Storefront
     public static function fields(): void
     {
         global $product;
-        $options = $product instanceof WC_Product ? ProductOptions::of($product) : null;
+        if (!$product instanceof WC_Product) {
+            return;
+        }
+        $options = ProductOptions::of($product);
         if ($options === null) {
             return;
         }
@@ -120,7 +124,10 @@ final class Storefront
     public static function validate(mixed $valid, mixed $productId, mixed $quantity = 1, mixed $variationId = 0, mixed $variation = [], mixed $data = []): mixed
     {
         $product = is_int($productId) || is_string($productId) ? wc_get_product((int) $productId) : null;
-        $options = $product instanceof WC_Product ? ProductOptions::of($product) : null;
+        if (!$product instanceof WC_Product) {
+            return $valid;
+        }
+        $options = ProductOptions::of($product);
         if ($valid !== true || $options === null) {
             return $valid;
         }
@@ -129,8 +136,7 @@ final class Storefront
             return self::accepts($options, Cart::selections($data));
         }
         // WooCommerce's add-to-cart handler reads the same request; nonces aren't used on the product form.
-        $posted = $_POST[MetaKeys::FIELD] ?? [];
-        $submitted = is_array($posted) ? wp_unslash($posted) : [];
+        $submitted = Read::array(wp_unslash($_POST[MetaKeys::FIELD] ?? []));
         foreach ($options->options as $option) {
             if ($option->type === OptionType::File) {
                 $url = self::upload($option);
@@ -206,48 +212,42 @@ final class Storefront
      */
     private static function upload(Option $option): string|false|null
     {
-        $files = $_FILES[MetaKeys::FIELD] ?? null;
-        if (!is_array($files) || !is_array($files['name'] ?? null) || ($files['name'][$option->key] ?? '') === '') {
+        $files = Read::array($_FILES[MetaKeys::FIELD] ?? null);
+        $part = static fn(string $name): mixed => Read::array($files[$name] ?? null)[$option->key] ?? null;
+        if (in_array($part('name'), [null, ''], true)) {
             return null;
         }
-        $part = static function (string $name) use ($files, $option): mixed {
-            $values = $files[$name] ?? null;
-
-            return is_array($values) ? $values[$option->key] ?? null : null;
-        };
-        $name = $part('name');
-        $type = $part('type');
-        $tmp = $part('tmp_name');
         $file = [
-            'name' => is_string($name) ? $name : '',
-            'type' => is_string($type) ? $type : '',
-            'tmp_name' => is_string($tmp) ? $tmp : '',
-            'error' => is_numeric($part('error')) ? (int) $part('error') : UPLOAD_ERR_NO_FILE,
-            'size' => is_numeric($part('size')) ? (int) $part('size') : 0,
+            'name' => Read::string($part('name')) ?? '',
+            'type' => Read::string($part('type')) ?? '',
+            'tmp_name' => Read::string($part('tmp_name')) ?? '',
+            'error' => is_numeric($part('error')) ? Read::int($part('error')) : UPLOAD_ERR_NO_FILE,
+            'size' => Read::int($part('size')),
         ];
         if (!function_exists('wp_handle_upload')) {
             require_once ABSPATH . 'wp-admin/includes/file.php';
         }
         $folder = static function (array $dirs): array {
-            $path = is_string($dirs['basedir'] ?? null) ? $dirs['basedir'] : '';
-            $url = is_string($dirs['baseurl'] ?? null) ? $dirs['baseurl'] : '';
+            $path = Read::string($dirs['basedir'] ?? null) ?? '';
+            $url = Read::string($dirs['baseurl'] ?? null) ?? '';
 
             return [...$dirs, 'subdir' => self::UPLOAD_FOLDER, 'path' => $path . self::UPLOAD_FOLDER, 'url' => $url . self::UPLOAD_FOLDER];
         };
         add_filter('upload_dir', $folder);
         $result = wp_handle_upload($file, ['test_form' => false]);
         remove_filter('upload_dir', $folder);
-        if (!is_string($result['url'] ?? null)) {
+        $url = Read::string($result['url'] ?? null);
+        if ($url === null) {
             wc_add_notice(sprintf(
                 /* translators: 1: option name, 2: why the upload failed */
                 __('The file for "%1$s" wasn\'t accepted: %2$s', self::DOMAIN),
                 $option->label,
-                is_string($result['error'] ?? null) ? $result['error'] : __('unknown error', self::DOMAIN),
+                Read::string($result['error'] ?? null) ?? __('unknown error', self::DOMAIN),
             ), 'error');
 
             return false;
         }
 
-        return $result['url'];
+        return $url;
     }
 }

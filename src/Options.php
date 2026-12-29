@@ -62,9 +62,8 @@ final readonly class Options
         $selections = [];
         $errors = [];
         foreach ($this->options as $option) {
-            $raw = $submitted[$option->key] ?? null;
             if ($option->type === OptionType::Checkboxes) {
-                $given = is_array($raw) ? array_values(array_filter(array_map(self::text(...), $raw), static fn(string $label): bool => $label !== '')) : [];
+                $given = array_values(array_filter(array_map(self::text(...), Read::array($submitted[$option->key] ?? null)), static fn(string $label): bool => $label !== ''));
                 $unknown = array_filter($given, static fn(string $label): bool => $option->choice($label) === null);
                 if ($unknown !== []) {
                     $errors[] = [self::UNKNOWN_CHOICE, $option, implode(', ', $unknown)];
@@ -75,7 +74,7 @@ final readonly class Options
                 }
                 continue;
             }
-            $value = self::text($raw);
+            $value = self::text($submitted[$option->key] ?? null);
             if ($option->type === OptionType::Text) {
                 $value = trim((string) preg_replace('/\s+/u', ' ', $value));
             }
@@ -175,8 +174,7 @@ final readonly class Options
             return null;
         }
         $options = [];
-        foreach ($data as $raw) {
-            $option = Option::fromArray($raw);
+        foreach (array_map(Option::fromArray(...), $data) as $option) {
             if ($option === null) {
                 return null;
             }

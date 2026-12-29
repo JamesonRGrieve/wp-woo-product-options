@@ -22,7 +22,7 @@ enum PriceType: string
         return match ($this) {
             self::Flat => $price,
             self::Percent => $base * $price / 100.0,
-            self::PerCharacter => $price * mb_strlen((string) preg_replace('/\s+/u', '', $text)),
+            self::PerCharacter => $price * (float) mb_strlen((string) preg_replace('/\s+/u', '', $text)),
         };
     }
 }

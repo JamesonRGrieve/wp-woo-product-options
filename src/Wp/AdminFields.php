@@ -10,6 +10,7 @@ use InvalidArgumentException;
 use WC_Admin_Meta_Boxes;
 use WC_Product;
 use WooProductOptions\OptionLines;
+use WooProductOptions\Read;
 
 /**
  * The product's options in the product editor, on the General tab, one per line (OptionLines). Clearing it
@@ -55,7 +56,7 @@ final class AdminFields
             return;
         }
         // WooCommerce verified the editor's nonce.
-        $text = is_string($_POST[self::FIELD] ?? null) ? wp_unslash($_POST[self::FIELD]) : '';
+        $text = Read::string(wp_unslash($_POST[self::FIELD] ?? '')) ?? '';
         try {
             ProductOptions::apply($product, OptionLines::parse($text));
         } catch (InvalidArgumentException $e) {
